@@ -13,7 +13,6 @@ import mx.codemx.modules.retos.Dificultad;
 import mx.codemx.modules.retos.Reto;
 import mx.codemx.modules.retos.RetoRepository;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,32 +38,31 @@ public class DataSeeder implements CommandLineRunner {
     private final ModuloRepository modulos;
     private final LeccionRepository lecciones;
     private final PreguntaExamenRepository preguntas;
-    private final JdbcTemplate jdbc;
 
     public DataSeeder(RetoRepository retos, ModuloRepository modulos,
-                      LeccionRepository lecciones, PreguntaExamenRepository preguntas, JdbcTemplate jdbc) {
+                      LeccionRepository lecciones, PreguntaExamenRepository preguntas) {
         this.retos = retos;
         this.modulos = modulos;
         this.lecciones = lecciones;
         this.preguntas = preguntas;
-        this.jdbc = jdbc;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
-        boolean retosRecreados = seedRetos();
-        seedCursos(retosRecreados);
+        if (modulos.count() > 0) {
+            return;
+        }
+        if (retos.count() == 0) {
+            seedRetos();
+        }
+        List<String> titulosEnBase = retos.findAllByOrderByIdAsc().stream().map(Reto::getTitulo).toList();
+        if (titulosEnBase.containsAll(TITULOS_SEMBRADOS)) {
+            seedCursos();
+        }
     }
 
-    private boolean seedRetos() {
-        List<String> titulosEnBase = jdbc.queryForList("SELECT titulo FROM retos.retos", String.class);
-        if (titulosEnBase.containsAll(TITULOS_SEMBRADOS)) {
-            return false;
-        }
-
-        jdbc.execute("TRUNCATE TABLE retos.casos_prueba, retos.retos RESTART IDENTITY CASCADE");
-
+    private void seedRetos() {
         crearReto("Hola, Mundo",
                 "Tu primer programa. Imprime exactamente este texto:\n\nHola, Mundo!\n\n"
                         + "No se lee nada de teclado; solo usa print().",
@@ -127,7 +125,6 @@ public class DataSeeder implements CommandLineRunner {
                         + "(base 0) de k en arr, o -1 si no existe.\n\nSalida esperada:\n2",
                 Dificultad.AVANZADO, "", "2");
 
-        return true;
     }
 
     private void crearReto(String titulo, String descripcion, Dificultad dificultad,
@@ -141,15 +138,7 @@ public class DataSeeder implements CommandLineRunner {
         retos.save(reto);
     }
 
-    private void seedCursos(boolean retosRecreados) {
-        if (modulos.count() > 0 && !retosRecreados) {
-            return;
-        }
-        if (modulos.count() > 0) {
-            jdbc.execute("TRUNCATE TABLE cursos.progreso_lecciones, cursos.preguntas_examen, "
-                    + "cursos.lecciones, cursos.modulos RESTART IDENTITY CASCADE");
-        }
-
+    private void seedCursos() {
         Modulo m1 = crearModulo("Fundamentos de Python", "🐍",
                 "Aprende las bases del lenguaje: variables, tipos de datos, texto y operadores.", 1);
 
