@@ -17,7 +17,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "retos", schema = "retos")
-public class    Reto {
+public class Reto {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,6 +32,12 @@ public class    Reto {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Dificultad dificultad = Dificultad.BASICO;
+
+    @Column(name = "image_url", length = 2048)
+    private String imageUrl;
+
+    @Column(name = "autor_catalogo_id")
+    private Long autorCatalogoId;
 
     @Column(name = "creado_en", nullable = false)
     private Instant creadoEn = Instant.now();
@@ -70,6 +76,22 @@ public class    Reto {
 
     public void setDificultad(Dificultad dificultad) {
         this.dificultad = dificultad;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
+    public Long getAutorCatalogoId() {
+        return autorCatalogoId;
+    }
+
+    public void setAutorCatalogoId(Long autorCatalogoId) {
+        this.autorCatalogoId = autorCatalogoId;
     }
 
     public Instant getCreadoEn() {

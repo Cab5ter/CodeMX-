@@ -2,6 +2,7 @@ package mx.codemx.modules.retos;
 
 import java.util.List;
 import java.util.Optional;
+import mx.codemx.modules.retos.domain.RetoDominio;
 
 public interface RetosApi {
 
@@ -18,6 +19,8 @@ public interface RetosApi {
     int puntosPorReto(long retoId);
 
     Reto guardar(Reto reto);
+
+    Optional<Reto> actualizar(long id, RetoDominio cambios);
 
     void eliminar(long id);
 }

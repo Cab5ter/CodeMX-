@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import mx.codemx.modules.retos.Dificultad;
+import org.hibernate.validator.constraints.URL;
 
 public class RetoDominio {
 
@@ -24,6 +25,14 @@ public class RetoDominio {
     @NotNull(message = "La dificultad es obligatoria: BASICO, INTERMEDIO o AVANZADO")
     @Schema(description = "Nivel del reto; determina los puntos que otorga", example = "BASICO")
     private Dificultad dificultad;
+
+    @Size(max = 2048, message = "La URL de imagen no puede exceder 2048 caracteres")
+    @URL(protocol = "https", message = "La imagen necesita una URL HTTPS válida")
+    @Schema(description = "URL pública de la portada en Supabase Storage")
+    private String imageUrl;
+
+    @Schema(accessMode = Schema.AccessMode.READ_ONLY, description = "Permiso del usuario actual para modificar el reto")
+    private boolean editable;
 
     @Schema(accessMode = Schema.AccessMode.READ_ONLY, description = "Lo asigna el servidor al crear")
     private Instant fechaCreacion;
@@ -58,6 +67,22 @@ public class RetoDominio {
 
     public void setDificultad(Dificultad dificultad) {
         this.dificultad = dificultad;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl == null || imageUrl.isBlank() ? null : imageUrl.strip();
+    }
+
+    public boolean isEditable() {
+        return editable;
+    }
+
+    public void setEditable(boolean editable) {
+        this.editable = editable;
     }
 
     public Instant getFechaCreacion() {
