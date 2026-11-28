@@ -36,6 +36,9 @@ public class Reto {
     @Column(name = "image_url", length = 2048)
     private String imageUrl;
 
+    @Column(name = "autor_catalogo_id")
+    private Long autorCatalogoId;
+
     @Column(name = "creado_en", nullable = false)
     private Instant creadoEn = Instant.now();
 
@@ -81,6 +84,14 @@ public class Reto {
 
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
+    }
+
+    public Long getAutorCatalogoId() {
+        return autorCatalogoId;
+    }
+
+    public void setAutorCatalogoId(Long autorCatalogoId) {
+        this.autorCatalogoId = autorCatalogoId;
     }
 
     public Instant getCreadoEn() {

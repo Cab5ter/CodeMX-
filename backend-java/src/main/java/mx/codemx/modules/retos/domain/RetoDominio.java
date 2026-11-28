@@ -31,6 +31,9 @@ public class RetoDominio {
     @Schema(description = "URL pública de la portada en Supabase Storage")
     private String imageUrl;
 
+    @Schema(accessMode = Schema.AccessMode.READ_ONLY, description = "Permiso del usuario actual para modificar el reto")
+    private boolean editable;
+
     @Schema(accessMode = Schema.AccessMode.READ_ONLY, description = "Lo asigna el servidor al crear")
     private Instant fechaCreacion;
 
@@ -72,6 +75,14 @@ public class RetoDominio {
 
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl == null || imageUrl.isBlank() ? null : imageUrl.strip();
+    }
+
+    public boolean isEditable() {
+        return editable;
+    }
+
+    public void setEditable(boolean editable) {
+        this.editable = editable;
     }
 
     public Instant getFechaCreacion() {

@@ -35,6 +35,8 @@ springdoc:
     doc-expansion: none
 
 codemx:
+  catalogo:
+    administradores: ${CODEMX_CATALOGO_ADMIN_IDS:}
   firebase:
     # ID público del mismo proyecto configurado en la aplicación Flutter.
     project-id: ${CODEMX_FIREBASE_PROJECT_ID:flutter-spring-test}

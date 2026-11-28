@@ -2,6 +2,8 @@ package mx.codemx.modules.retos;
 
 import java.util.List;
 import java.util.Optional;
+import mx.codemx.modules.retos.domain.RetoDominio;
+import mx.codemx.modules.retos.mapper.RetoMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,10 +13,12 @@ public class RetoService implements RetosApi {
 
     private final RetoRepository repo;
     private final CasoPruebaRepository casos;
+    private final RetoMapper mapper;
 
-    public RetoService(RetoRepository repo, CasoPruebaRepository casos) {
+    public RetoService(RetoRepository repo, CasoPruebaRepository casos, RetoMapper mapper) {
         this.repo = repo;
         this.casos = casos;
+        this.mapper = mapper;
     }
 
     @Override
@@ -62,6 +66,14 @@ public class RetoService implements RetosApi {
     @Override
     public Reto guardar(Reto reto) {
         return repo.save(reto);
+    }
+
+    @Override
+    public Optional<Reto> actualizar(long id, RetoDominio cambios) {
+        return repo.findById(id).map(reto -> {
+            mapper.actualizarEntidad(cambios, reto);
+            return reto;
+        });
     }
 
     @Override
