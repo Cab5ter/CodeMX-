@@ -35,6 +35,9 @@ springdoc:
     doc-expansion: none
 
 codemx:
+  tutor:
+    gemini-api-key: ${CODEMX_GEMINI_API_KEY:${GEMINI_API_KEY:}}
+    modelo: ${CODEMX_GEMINI_MODELO:gemini-3.5-flash-lite}
   catalogo:
     administradores: ${CODEMX_CATALOGO_ADMIN_IDS:}
   firebase:
