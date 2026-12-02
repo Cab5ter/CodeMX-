@@ -1,0 +1,30 @@
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${PGHOST}:${PGPORT:5432}/${PGDATABASE}
+    username: ${PGUSER}
+    password: ${PGPASSWORD}
+    hikari:
+      maximum-pool-size: 5
+  web:
+    resources:
+      static-locations: file:./web/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+codemx:
+  flutter-only: true
+  jwt:
+    secreto: ${CODEMX_JWT_SECRETO}
+
+evaluador:
+  local-habilitado: false
+  url: ${CODEMX_EVALUADOR_URL:}
+  wasi-directorio: ${CODEMX_EVALUADOR_WASI_DIRECTORIO:/opt/codemx-wasi}

@@ -25,7 +25,7 @@ Abre `CodeMx-mobile.code-workspace` para trabajar con ambos proyectos. Consulta
 | Documentación de la API | OpenAPI 3 con springdoc (`/swagger`) |
 | Tiempo real | WebSocket nativo de Spring, en `/api/hub/duelos` |
 | Generación de problemas | SDK oficial `anthropic-java` (API de Claude), con respaldo sembrado |
-| Evaluador de código | Servicio Python externo por HTTP (opcional; hay estrategia local de respaldo) |
+| Evaluador de código | Python aislado con Wasmtime en Railway, Python local en desarrollo y servicio HTTP opcional |
 
 Es un **monolito modular**: el backend se divide en módulos por dominio
 (`usuarios`, `retos`, `envios`, `evaluacion`, `ranking`, `cursos`, `duelos`), cada uno con
@@ -38,7 +38,8 @@ archivos `ADR-0X-*.md`; el stack vigente es el del **ADR-05**.
 - **Strategy** — `EvaluacionStrategy` con dos implementaciones intercambiables:
   `EvaluacionRemotaStrategy` (servicio Python) y `EvaluacionLocalStrategy`.
 - **Factory Method** — `EvaluadorStrategyFactory` crea la estrategia según
-  `TipoEvaluacion`; el servicio intenta la remota y cae a la local.
+  `TipoEvaluacion`; el servicio usa el evaluador remoto si está configurado y recurre a
+  Wasmtime en Railway o al ejecutor local en desarrollo.
 - **Observer** — el módulo *Envíos* publica un evento cuando un envío es aceptado;
   `RankingEnvioObserver` se suscribe y actualiza el ranking, sin acoplar Envíos a Ranking.
 - **Decorator** — `EvaluacionDecorator` envuelve cualquier `EvaluacionStrategy` y le añade
@@ -136,23 +137,19 @@ todos los usuarios.
 **Estimación total:** 4–5 días de desarrollo. El trabajo puede dividirse en entregas,
 pero las fases 1 y 2 deben desplegarse juntas para no mantener contratos inseguros.
 
-### Riesgo técnico relacionado — ejecución local de código
+### Evaluación de Python en Railway
 
-`backend-java/src/main/java/mx/codemx/modules/evaluacion/EvaluacionLocalStrategy.java`
-escribe código proporcionado por el usuario en un archivo temporal y lo ejecuta con
-`python3` mediante `ProcessBuilder`, en el mismo sistema operativo que la API. El límite
-de tiempo (`evaluador.timeout-ms`) detiene procesos largos, y `EvaluacionConValidacionDecorator`
-acota el tamaño del código (`evaluador.limite-caracteres`), pero **nada restringe acceso a
-archivos, red, memoria, CPU ni llamadas al sistema**. Por ello, esta estrategia de respaldo
-no debe habilitarse en un entorno compartido o de producción.
+El perfil `cloud` ejecuta CPython sobre WASI mediante Wasmtime. Cada caso de prueba
+recibe su entrada por `stdin`, con acceso de solo lectura a la biblioteca estándar de
+Python y sin acceso a la red ni a las variables de la API. La API limita el tiempo,
+la memoria, la salida y la cantidad de evaluaciones simultáneas. El ejecutor nativo
+de `python3` queda reservado para desarrollo.
 
-La remediación propuesta es ejecutar cada evaluación en un *sandbox* aislado
-(contenedor efímero sin red, usuario sin privilegios, sistema de archivos de solo
-lectura y límites de CPU, memoria, procesos y tiempo). La API debe comunicarse
-exclusivamente con ese servicio; si no está disponible, el envío debe permanecer en
-cola o devolver un error controlado, sin ejecutar código dentro del proceso anfitrión.
-Se considera resuelto cuando pruebas de escape confirman que el programa evaluado no
-puede leer archivos del host, abrir conexiones ni exceder los recursos asignados.
+Para actualizar el servicio existente, ejecuta `mvn -f backend-java/pom.xml verify`
+y prepara el contexto de Railway con
+[`deploy/railway/Dockerfile`](deploy/railway/Dockerfile), el JAR como `codemx.jar`
+y la compilación de Flutter Web como `web/`. Railway compila el intérprete WASI
+al construir la imagen y valida la ejecución del reto «Hola, Mundo».
 
 ---
 

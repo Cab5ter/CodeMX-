@@ -16,6 +16,8 @@ import mx.codemx.modules.cursos.CursosDtos.ModuloResumen;
 import mx.codemx.modules.cursos.CursosDtos.PreguntaVista;
 import mx.codemx.modules.cursos.CursosDtos.ResultadoExamen;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,7 +57,9 @@ public class CursosController {
     public ResponseEntity<List<ModuloResumen>> listar(
             @Parameter(description = "Estudiante del cual calcular el progreso. Opcional: déjalo vacío "
                     + "para ver el catálogo sin progreso.", example = "1")
-            @RequestParam(required = false) Long usuarioId) {
+            @RequestParam(required = false) Long usuarioId,
+            @AuthenticationPrincipal(expression = "id") Long usuarioAutenticado) {
+        verificarAcceso(usuarioId, usuarioAutenticado);
         return ResponseEntity.ok(cursos.listarModulos(usuarioId));
     }
 
@@ -77,7 +81,9 @@ public class CursosController {
             @Parameter(description = "Identificador del módulo; lo da GET /api/cursos", example = "1")
             @PathVariable long moduloId,
             @Parameter(description = "Estudiante del cual calcular el progreso. Opcional.", example = "1")
-            @RequestParam(required = false) Long usuarioId) {
+            @RequestParam(required = false) Long usuarioId,
+            @AuthenticationPrincipal(expression = "id") Long usuarioAutenticado) {
+        verificarAcceso(usuarioId, usuarioAutenticado);
         return ResponseEntity.ok(cursos.obtenerModulo(moduloId, usuarioId));
     }
 
@@ -98,7 +104,9 @@ public class CursosController {
                     example = "1")
             @PathVariable long leccionId,
             @Parameter(description = "Estudiante del cual verificar si ya la completó. Opcional.", example = "1")
-            @RequestParam(required = false) Long usuarioId) {
+            @RequestParam(required = false) Long usuarioId,
+            @AuthenticationPrincipal(expression = "id") Long usuarioAutenticado) {
+        verificarAcceso(usuarioId, usuarioAutenticado);
         return ResponseEntity.ok(cursos.obtenerLeccion(leccionId, usuarioId));
     }
 
@@ -122,7 +130,9 @@ public class CursosController {
                     example = "1")
             @PathVariable long leccionId,
             @Parameter(description = "Estudiante que completó la lección", example = "1")
-            @RequestParam long usuarioId) {
+            @RequestParam long usuarioId,
+            @AuthenticationPrincipal(expression = "id") Long usuarioAutenticado) {
+        verificarAcceso(usuarioId, usuarioAutenticado);
         cursos.completarLeccion(leccionId, usuarioId);
         return ResponseEntity.noContent().build();
     }
@@ -145,7 +155,9 @@ public class CursosController {
             @Parameter(description = "Identificador del módulo; lo da GET /api/cursos", example = "1")
             @PathVariable long moduloId,
             @Parameter(description = "Estudiante que presenta el examen", example = "1")
-            @RequestParam long usuarioId) {
+            @RequestParam long usuarioId,
+            @AuthenticationPrincipal(expression = "id") Long usuarioAutenticado) {
+        verificarAcceso(usuarioId, usuarioAutenticado);
         return ResponseEntity.ok(cursos.obtenerExamen(moduloId, usuarioId));
     }
 
@@ -177,7 +189,15 @@ public class CursosController {
                     content = @Content(examples = @ExampleObject(
                             name = "Tres preguntas respondidas",
                             value = "{\"1\": 1, \"2\": 1, \"3\": 1}")))
-            @RequestBody Map<Long, Integer> respuestas) {
+            @RequestBody Map<Long, Integer> respuestas,
+            @AuthenticationPrincipal(expression = "id") Long usuarioAutenticado) {
+        verificarAcceso(usuarioId, usuarioAutenticado);
         return ResponseEntity.ok(cursos.calificarExamen(moduloId, usuarioId, respuestas));
+    }
+
+    private static void verificarAcceso(Long usuarioId, Long usuarioAutenticado) {
+        if (usuarioId != null && !usuarioId.equals(usuarioAutenticado)) {
+            throw new AccessDeniedException("El progreso pertenece a otro estudiante.");
+        }
     }
 }

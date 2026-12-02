@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import java.time.Instant;
@@ -42,6 +43,11 @@ public class Envio {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Veredicto veredicto = Veredicto.PENDIENTE;
+
+    @Transient
+    @Schema(accessMode = Schema.AccessMode.READ_ONLY,
+            description = "Detalle del resultado al enviar una solución")
+    private String mensajeError;
 
     @Schema(accessMode = Schema.AccessMode.READ_ONLY, description = "Lo asigna el servidor al crear")
     @Column(name = "enviado_en", nullable = false)
@@ -85,6 +91,14 @@ public class Envio {
 
     public void setVeredicto(Veredicto veredicto) {
         this.veredicto = veredicto;
+    }
+
+    public String getMensajeError() {
+        return mensajeError;
+    }
+
+    public void setMensajeError(String mensajeError) {
+        this.mensajeError = mensajeError;
     }
 
     public Instant getEnviadoEn() {

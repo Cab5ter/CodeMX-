@@ -1,6 +1,7 @@
 package mx.codemx.security;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -29,21 +30,41 @@ public class SecurityConfig {
             "/swagger-ui/**",
             "/error",
             "/api/hub/**",
+            "/actuator/health",
+    };
+
+    private static final String[] RECURSOS_FLUTTER = {
+            "/", "/index.html", "/manifest.json", "/favicon.png",
+            "/flutter.js", "/flutter_bootstrap.js", "/flutter_service_worker.js",
+            "/main.dart.js", "/version.json", "/assets/**", "/canvaskit/**", "/icons/**",
     };
 
     @Bean
-    SecurityFilterChain cadenaDeFiltros(HttpSecurity http, JwtFilter jwtFilter) throws Exception {
+    SecurityFilterChain cadenaDeFiltros(
+            HttpSecurity http, JwtFilter jwtFilter,
+            @Value("${codemx.flutter-only:false}") boolean soloFlutter) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(rutas -> rutas
-                        .requestMatchers(RUTAS_PUBLICAS).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/usuarios/login").permitAll()
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(rutas -> {
+                    if (soloFlutter) {
+                        rutas.requestMatchers(
+                                "/auth/login", "/api/usuarios", "/api/usuarios/**",
+                                "/api/duelos/**", "/api/hub/**",
+                                "/v3/**", "/swagger", "/swagger/**", "/swagger-ui.html", "/swagger-ui/**")
+                                .denyAll();
+                        rutas.requestMatchers(HttpMethod.GET, "/api/envios/**").denyAll();
+                    }
+                    rutas.requestMatchers(RUTAS_PUBLICAS).permitAll()
+                            .requestMatchers(HttpMethod.GET, RECURSOS_FLUTTER).permitAll()
+                            .requestMatchers(HttpMethod.HEAD, RECURSOS_FLUTTER).permitAll()
+                            .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
+                            .requestMatchers(HttpMethod.POST, "/api/usuarios/login").permitAll()
+                            .anyRequest().authenticated();
+                })
                 .exceptionHandling(errores -> errores
                         .authenticationEntryPoint((peticion, respuesta, excepcion) ->
                                 responder(respuesta, HttpServletResponse.SC_UNAUTHORIZED,

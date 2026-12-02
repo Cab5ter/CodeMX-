@@ -5,12 +5,16 @@ import java.util.Optional;
 import mx.codemx.modules.evaluacion.EvaluacionApi;
 import mx.codemx.modules.evaluacion.ResultadoEvaluacion;
 import mx.codemx.modules.evaluacion.SolicitudEvaluacion;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
 public class EnvioService implements EnviosApi {
+
+    private static final Logger log = LoggerFactory.getLogger(EnvioService.class);
 
     private final EnvioRepository repo;
     private final EvaluacionApi evaluacion;
@@ -39,6 +43,7 @@ public class EnvioService implements EnviosApi {
 
             guardado.setVeredicto(veredicto);
             guardado = repo.save(guardado);
+            guardado.setMensajeError(resultado.mensajeError());
 
             if (esPrimerAceptado) {
                 EnvioAceptadoEvent evento =
@@ -48,8 +53,10 @@ public class EnvioService implements EnviosApi {
                 }
             }
         } catch (Exception e) {
+            log.warn("Falló el envío para el reto {}", envio.getRetoId(), e);
             guardado.setVeredicto(Veredicto.ERROR_EN_EJECUCION);
             guardado = repo.save(guardado);
+            guardado.setMensajeError("No se pudo completar la evaluación. Vuelve a intentar.");
         }
 
         return guardado;
