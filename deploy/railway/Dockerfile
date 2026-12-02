@@ -31,7 +31,7 @@ ENV JAVA_TOOL_OPTIONS="-Xmx256m -XX:ActiveProcessorCount=2"
 EXPOSE 8080
 USER 10001:10001
 
-RUN salida=$(/opt/codemx-wasi/wasmtime run --allow-precompiled -W max-memory-size=67108864 \
+RUN salida=$(/opt/codemx-wasi/wasmtime run --allow-precompiled -C cache=n -W max-memory-size=67108864 \
     -S inherit-env=n,inherit-network=n,tcp=n,udp=n \
     --dir /opt/codemx-wasi/stdlib::/python --env PYTHONHOME=/python \
     /opt/codemx-wasi/python.cwasm -B -s -P -c 'print("Hola, Mundo!")') \

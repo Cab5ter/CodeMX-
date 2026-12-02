@@ -39,7 +39,7 @@ public class EvaluadorStrategyFactoryPorTipo implements EvaluadorStrategyFactory
 
     private static List<String> comandoWasi(Path directorio) {
         return List.of(directorio.resolve("wasmtime").toString(), "run",
-                "--allow-precompiled", "-W", "max-memory-size=67108864",
+                "--allow-precompiled", "-C", "cache=n", "-W", "max-memory-size=67108864",
                 "-S", "inherit-env=n,inherit-network=n,tcp=n,udp=n",
                 "--dir", directorio.resolve("stdlib") + "::/python",
                 "--env", "PYTHONHOME=/python",
